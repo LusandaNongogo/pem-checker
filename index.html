@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PEM Checker</title>
+<meta name="description" content="An illustrative readiness checker for fintechs looking at South Africa's new activity-based payments rules, based on the SARB's draft authorisation framework. Built by Lusanda Nongogo.">
+<meta property="og:title" content="PEM Checker: Can Your Fintech Plug Into South Africa's Payment System?">
+<meta property="og:description" content="Pick what your business does and see which category, capital and gaps the SARB's draft framework points to. Illustrative, based on the May 2026 draft.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+/* Palette: application form paper, navy ink, approval green, pending amber, missing red */
+:root {
+  --wall: #e8ebf0;
+  --surface: #ffffff;
+  --ink: #17223b;
+  --soft: #4c566a;
+  --line: #c8cfdb;
+  --navy: #1f3a6e;
+  --green: #17734a;
+  --amber: #9a5b00;
+  --red: #b3261e;
+  --form: #fcfbf7;
+  --formline: #d9dde6;
+  --highlight: #fff1b8;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --wall: #12161e; --surface: #1c2230; --ink: #edf0f5; --soft: #a9b1c1; --line: #343c4d;
+    --navy: #8fb0ff; --green: #5fd19b; --amber: #f0b64a; --red: #ff8a80;
+  }
+}
+:root[data-theme="dark"] {
+  --wall: #12161e; --surface: #1c2230; --ink: #edf0f5; --soft: #a9b1c1; --line: #343c4d;
+  --navy: #8fb0ff; --green: #5fd19b; --amber: #f0b64a; --red: #ff8a80;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--wall); color: var(--ink); font-family: "Atkinson Hyperlegible", Verdana, sans-serif; font-size: 17px; line-height: 1.55; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
+h1, h2, h3 { margin: 0 0 .5rem; line-height: 1.15; font-weight: 700; }
+h1 { font-size: clamp(2rem, 6vw, 3.3rem); max-width: 20ch; }
+h2 { font-size: clamp(1.4rem, 3.6vw, 1.9rem); }
+h3 { font-size: 1.12rem; }
+p { margin: 0 0 1rem; max-width: 64ch; }
+.soft { color: var(--soft); }
+.small { font-size: .9rem; }
+a { color: var(--navy); }
+:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
+
+header.bar { background: var(--navy-bar, #1f3a6e); color: #fff; }
+header.bar .wrap { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; padding-top: 14px; padding-bottom: 14px; }
+.wordmark { font-weight: 700; font-size: 1.5rem; letter-spacing: .02em; }
+header.bar .small { color: #d6def0; }
+
+.hero { padding-top: 34px; padding-bottom: 20px; }
+.lead { font-size: 1.15rem; color: var(--soft); }
+
+/* The catch: stated up front, not hidden in a footer */
+.catch { background: var(--surface); border: 2px solid var(--amber); border-left-width: 8px; border-radius: 6px; padding: 14px 16px; margin: 8px 0 28px; max-width: 760px; }
+.catch h3 { color: var(--amber); }
+.catch p { margin-bottom: .5rem; }
+.catch p:last-child { margin-bottom: 0; }
+
+.layout { display: grid; gap: 22px; align-items: start; padding-bottom: 36px; }
+@media (min-width: 900px) { .layout { grid-template-columns: 1.15fr .85fr; } .slip { position: sticky; top: 16px; } }
+
+/* The form: numbered because the questions are a real sequence */
+.form { background: var(--form); color: #17223b; border: 1px solid #b9c0cf; border-radius: 4px; padding: 6px 20px 18px; }
+.form .soft, .form .small.soft { color: #4c566a; }
+.q { padding: 18px 0; border-bottom: 1px solid var(--formline); display: grid; grid-template-columns: 36px 1fr; gap: 12px; }
+.q:last-child { border-bottom: 0; }
+.qn { width: 32px; height: 32px; border: 2px solid #17223b; border-radius: 50%; display: grid; place-items: center; font-weight: 700; }
+.q h3 { margin-bottom: .3rem; }
+.opt { display: grid; grid-template-columns: 24px 1fr; gap: 10px; align-items: start; padding: 10px 12px; margin-top: 8px; border: 2px solid #d3d8e2; border-radius: 6px; background: #fff; cursor: pointer; }
+.opt:hover { border-color: #8d98ad; }
+.opt input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: #1f3a6e; }
+.opt b { display: block; }
+.opt .small { color: #4c566a; }
+.opt:has(input:checked) { border-color: #1f3a6e; background: #f2f5fc; }
+label.field { display: block; font-weight: 700; font-size: .95rem; margin: 12px 0 4px; }
+.money { display: flex; align-items: center; border: 2px solid #17223b; border-radius: 4px; background: #fff; }
+.money span { padding: 0 10px; font-weight: 700; color: #4c566a; }
+.money input { border: 0; padding: 11px 10px 11px 0; font: inherit; width: 100%; background: transparent; color: #17223b; }
+.money input:focus { outline: none; }
+.money:focus-within { outline: 3px solid #1f3a6e; outline-offset: 2px; }
+.hint { font-size: .85rem; color: #4c566a; margin-top: 4px; }
+.hidden { display: none !important; }
+
+/* Result slip */
+.slip { background: var(--surface); border: 2px solid var(--line); border-radius: 6px; padding: 18px; }
+.slip h2 { font-size: 1.4rem; }
+.verdict { display: flex; gap: 12px; align-items: center; margin: 6px 0 14px; }
+.stamp { flex: none; width: 74px; height: 74px; border-radius: 50%; border: 3px solid currentColor; display: grid; place-items: center; text-align: center; font-weight: 700; font-size: .78rem; line-height: 1.1; transform: rotate(-8deg); }
+.stamp.ok { color: var(--green); } .stamp.part { color: var(--amber); } .stamp.no { color: var(--red); } .stamp.none { color: var(--soft); }
+.verdict p { margin: 0; }
+.rows { margin: 0; }
+.row { display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); }
+.row dt { color: var(--soft); }
+.row dd { margin: 0; font-weight: 700; text-align: right; }
+@media (max-width: 560px) { .row { grid-template-columns: 1fr; gap: 2px; } .row dd { text-align: left; max-width: none !important; } }
+.gaps li.info { color: var(--amber); }
+.gaps li.info::before { background: var(--amber); }
+.cats { list-style: none; padding: 0; margin: 0 0 12px; }
+.cats li { padding: 8px 0; border-top: 1px solid var(--line); }
+.cats li b { display: block; }
+.gaps { list-style: none; padding: 0; margin: 0; }
+.gaps li { position: relative; padding: 8px 0 8px 26px; border-top: 1px solid var(--line); }
+.gaps li::before { content: ""; position: absolute; left: 4px; top: 15px; width: 12px; height: 12px; border-radius: 50%; background: var(--red); }
+.gaps li.done::before { background: var(--green); }
+.gaps .ref { display: block; font-size: .82rem; color: var(--soft); }
+.meter { height: 12px; border-radius: 99px; background: var(--wall); overflow: hidden; margin: 6px 0 4px; border: 1px solid var(--line); }
+.meter span { display: block; height: 100%; background: var(--green); width: 0; transition: width .3s ease; }
+@media (prefers-reduced-motion: reduce) { .meter span { transition: none; } }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 16px; border-radius: 6px; border: 2px solid var(--ink); background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; text-decoration: none; }
+.btn.primary { background: #1f3a6e; border-color: #1f3a6e; color: #fff; }
+.btnrow { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+
+section.band { padding: 34px 0; border-top: 2px solid var(--line); }
+.grid2 { display: grid; gap: 20px; }
+@media (min-width: 820px) { .grid2 { grid-template-columns: 1fr 1fr; } }
+.panel { background: var(--surface); border: 2px solid var(--line); border-radius: 6px; padding: 18px; }
+
+/* Direct access explainer: two paths, drawn as a simple flow */
+.flow { display: grid; gap: 10px; margin-top: 8px; }
+.lane { border: 2px solid var(--line); border-radius: 6px; padding: 12px 14px; background: var(--surface); }
+.lane b { display: block; }
+.lane.yes { border-color: var(--green); }
+.lane.partial { border-color: var(--amber); }
+.tag { display: inline-block; font-size: .85rem; font-weight: 700; padding: 1px 8px; border-radius: 4px; margin-bottom: 4px; }
+.tag.yes { color: var(--green); border: 1px solid var(--green); }
+.tag.partial { color: var(--amber); border: 1px solid var(--amber); }
+
+/* Cost explainer */
+.costs { display: grid; gap: 10px; margin-top: 14px; }
+.cost { display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 12px 14px; border: 2px solid var(--line); border-radius: 6px; align-items: center; }
+.cost.lower { border-color: var(--green); }
+.cost .v { font-weight: 700; font-size: 1.35rem; text-align: right; }
+.cost .s { display: block; font-size: .85rem; color: var(--soft); font-weight: 400; }
+.note { border-left: 4px solid var(--amber); padding: 6px 12px; margin-top: 14px; color: var(--soft); }
+.panel label.field { margin-top: 10px; }
+.panel .money { border-color: var(--ink); background: var(--surface); }
+.panel .money input { color: var(--ink); }
+.panel .money span { color: var(--soft); }
+
+table.tl { width: 100%; border-collapse: collapse; margin-top: 8px; }
+table.tl th, table.tl td { text-align: left; padding: 10px 6px; border-top: 1px solid var(--line); vertical-align: top; }
+table.tl th { width: 42%; font-weight: 700; }
+
+footer { padding: 30px 0 56px; border-top: 2px solid var(--line); color: var(--soft); font-size: .93rem; }
+footer ul { padding-left: 18px; margin: 6px 0 14px; }
+footer li { margin-bottom: 4px; }
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap">
+    <span class="wordmark">PEM Checker</span>
+    <span class="small">A readiness checker, by Lusanda Nongogo</span>
+  </div>
+</header>
+
+<div class="wrap hero">
+  <h1>Can Your Fintech Plug Into South Africa's Payment System?</h1>
+  <p class="lead">The Reserve Bank is moving to an activity-based model, where the rules follow what a business does, not whether it is a bank. Pick what your business does and see which category it falls into, how much capital the draft asks for, and what is still missing.</p>
+
+  <div class="catch" role="note">
+    <h3>Read This First</h3>
+    <p>The rules are still in draft. This checker follows the SARB's third draft authorisation framework, published for comment in May 2026. The final version was due by the end of November 2026. As of 8 December 2026, I had not found the final version published.</p>
+    <p>So treat every result here as illustrative, a reading of the draft, not advice and not a verdict on whether a business qualifies. Figures and categories may change in the final text.</p>
+  </div>
+</div>
+
+<div class="wrap layout">
+  <form class="form" id="form" onsubmit="return false">
+    <div class="q">
+      <span class="qn">1</span>
+      <div>
+        <h3>What Does Your Business Do?</h3>
+        <p class="small soft" style="margin:0">Pick everything that applies.</p>
+        <label class="opt"><input type="checkbox" name="act" value="emoney"><span><b>Hold customer money in a wallet</b><span class="small">Stored value or e-money that customers top up and spend</span></span></label>
+        <label class="opt"><input type="checkbox" name="act" value="tppp"><span><b>Collect or pay out money for merchants</b><span class="small">Payment aggregators and gateways, payments to third persons</span></span></label>
+        <label class="opt"><input type="checkbox" name="act" value="acq"><span><b>Sign up merchants to accept payments</b><span class="small">Acquiring card or other payment instructions</span></span></label>
+        <label class="opt"><input type="checkbox" name="act" value="init"><span><b>Start payments from a customer's bank account</b><span class="small">Payment initiation, on the customer's instruction</span></span></label>
+        <label class="opt"><input type="checkbox" name="act" value="remit"><span><b>Send money for people within South Africa</b><span class="small">Domestic money remittance</span></span></label>
+        <label class="opt"><input type="checkbox" name="act" value="closed"><span><b>Run a closed-loop system</b><span class="small">Like a store card or voucher that only works with your own business</span></span></label>
+      </div>
+    </div>
+
+    <div class="q">
+      <span class="qn">2</span>
+      <div>
+        <h3>How Big Is It?</h3>
+        <p class="small soft" style="margin:0">The draft splits some activities into two tiers at R5 million a month.</p>
+        <div id="szTppp" class="hidden">
+          <label class="field" for="vol">Average Monthly Transaction Value</label>
+          <div class="money"><span>R</span><input id="vol" type="number" min="0" step="10000" inputmode="numeric" value="2000000"></div>
+          <div class="hint">Averaged over six months. R5 million or more is Tier 1.</div>
+        </div>
+        <div id="szEm" class="hidden">
+          <label class="field" for="liab">Average Customer Balances You Hold</label>
+          <div class="money"><span>R</span><input id="liab" type="number" min="0" step="10000" inputmode="numeric" value="1500000"></div>
+          <div class="hint">Your monthly e-money liabilities, averaged over six months. R5 million or more is Tier 1.</div>
+        </div>
+        <div id="szRemit" class="hidden">
+          <label class="opt"><input type="checkbox" id="remitBig"><span><b>Clients need to send more than R2 500 a day</b><span class="small">The draft caps Tier 2 at R2 500 a day and R25 000 a month per client. Tier 1 allows R5 000 a day and R50 000 a month.</span></span></label>
+        </div>
+        <p id="szNone" class="small soft" style="margin:10px 0 0">Pick an activity above to see the size questions that apply.</p>
+      </div>
+    </div>
+
+    <div class="q">
+      <span class="qn">3</span>
+      <div>
+        <h3>What Do You Have In Place?</h3>
+        <label class="field" for="cap">Capital You Could Hold</label>
+        <div class="money"><span>R</span><input id="cap" type="number" min="0" step="50000" inputmode="numeric" value="1000000"></div>
+        <div class="hint">If you do more than one activity, the draft asks for the highest single amount, not the total.</div>
+        <div id="checks"></div>
+      </div>
+    </div>
+
+    <div class="q">
+      <span class="qn">4</span>
+      <div>
+        <h3>How Do You Want To Connect?</h3>
+        <label class="opt"><input type="radio" name="route" value="direct" checked><span><b>As directly as the rules allow</b><span class="small">Apply to be designated for clearing</span></span></label>
+        <label class="opt"><input type="radio" name="route" value="sponsor"><span><b>Through a sponsor</b><span class="small">Keep a bank or participant in the middle for clearing and settlement</span></span></label>
+      </div>
+    </div>
+  </form>
+
+  <aside class="slip" aria-live="polite">
+    <h2>Your Result</h2>
+    <div class="verdict">
+      <div class="stamp none" id="stamp">Pick An Activity</div>
+      <p id="verdictText" class="soft">Choose what your business does to see where it lands.</p>
+    </div>
+    <ul class="cats" id="cats"></ul>
+    <dl class="rows" id="rows"></dl>
+    <h3 style="margin-top:14px">Readiness</h3>
+    <div class="meter"><span id="meter"></span></div>
+    <p class="small soft" id="meterText" style="margin-bottom:6px"></p>
+    <ul class="gaps" id="gaps"></ul>
+    <div class="btnrow">
+      <button class="btn" type="button" id="example">Try An Example</button>
+      <button class="btn" type="button" id="reset">Start Again</button>
+    </div>
+    <p class="small soft" style="margin:12px 0 0">Illustrative only, based on the May 2026 draft.</p>
+  </aside>
+</div>
+
+<section class="band" id="direct">
+  <div class="wrap">
+    <h2>What "Direct Access" Means In The Draft</h2>
+    <p class="soft">Headlines say non-banks will connect to the payment system without a bank. The draft text is more specific than that: it treats clearing and settlement differently.</p>
+    <div class="grid2">
+      <div class="flow">
+        <div class="lane yes"><span class="tag yes">Opens up</span><b>Clearing</b>A non-bank, such as an e-money issuer, can apply to be designated as a clearing participant. It can still choose a sponsor if it doesn't meet the criteria or doesn't want to apply. A sponsor carries the clearing risk.<span class="small soft" style="display:block;margin-top:4px">Draft paras 8.1.4, 8.1.6, 9.6.1, 18.1</span></div>
+        <div class="lane partial"><span class="tag partial">Still limited</span><b>Settlement</b>Taking part directly in the Reserve Bank's settlement system stays limited to the Reserve Bank, banks, mutual and co-operative banks, branches of foreign institutions and a few others. A non-bank can settle in a designated settlement system as a participant there, or appoint a settlement participant to settle for it.<span class="small soft" style="display:block;margin-top:4px">Draft paras 8.1.8, 9.6.3, 20.4.1</span></div>
+      </div>
+      <div class="panel">
+        <h3>Why It Matters</h3>
+        <p>A fintech can cut out a bank for part of the chain, but most will still pay someone to settle for them. The real saving depends on how designated settlement systems are priced, which the draft doesn't settle.</p>
+        <p style="margin:0">That is why the cost calculator below compares a sponsor with a mostly direct setup, rather than assuming direct access is free.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="costs">
+  <div class="wrap">
+    <h2>Sponsor Or Mostly Direct: What Does Each Cost?</h2>
+    <p class="soft">Going direct swaps a per-transaction sponsor fee for fixed costs: compliance staff, audits, systems, and capital you have to keep aside. Change the numbers to find where the two cross. Every figure here is your own assumption.</p>
+    <div class="grid2">
+      <div class="panel">
+        <label class="field" for="cTx" style="margin-top:0">Transactions Per Month</label>
+        <div class="money"><span>#</span><input id="cTx" type="number" min="0" step="1000" value="50000" inputmode="numeric"></div>
+        <label class="field" for="cSp">Sponsor Fee Per Transaction</label>
+        <div class="money"><span>R</span><input id="cSp" type="number" min="0" step="0.05" value="1.20" inputmode="decimal"></div>
+        <label class="field" for="cDv">Direct Cost Per Transaction</label>
+        <div class="money"><span>R</span><input id="cDv" type="number" min="0" step="0.05" value="0.40" inputmode="decimal"></div>
+        <div class="hint">Clearing and settlement fees you would still pay.</div>
+        <label class="field" for="cFx">Extra Fixed Costs Per Month</label>
+        <div class="money"><span>R</span><input id="cFx" type="number" min="0" step="5000" value="35000" inputmode="numeric"></div>
+        <div class="hint">Compliance, internal audit, reporting and systems.</div>
+        <label class="field" for="cRt">Return You Give Up On Held Capital (% A Year)</label>
+        <div class="money"><span>%</span><input id="cRt" type="number" min="0" step="0.5" value="8" inputmode="decimal"></div>
+        <div class="hint">Uses the capital amount from your result above.</div>
+      </div>
+      <div class="panel">
+        <h3>Monthly Cost</h3>
+        <div class="costs" id="costOut"></div>
+        <p class="note" id="costNote"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="timeline">
+  <div class="wrap">
+    <h2>When Would You Apply?</h2>
+    <p class="soft">The draft would take effect within three months of the final version being published. Different activities then get different windows.</p>
+    <div class="panel" style="max-width:760px">
+      <table class="tl">
+        <tr><th>Wallets, issuing and acquiring</th><td>Apply from the effective date</td></tr>
+        <tr><th>Payment initiation</th><td>Apply from the effective date</td></tr>
+        <tr><th>Clearing and settlement participants</th><td>Three months after the effective date</td></tr>
+        <tr><th>New third-party payment providers</th><td>Six months after the effective date. Existing providers keep their sponsor and reapply then</td></tr>
+        <tr><th>New money remitters</th><td>Six months after the effective date</td></tr>
+        <tr><th>Closed-loop systems</th><td>Register six months after the effective date</td></tr>
+      </table>
+      <p class="small soft" style="margin:10px 0 0">From the transitional arrangements in Annexure E of the May 2026 draft. Once authorised, a business must start the activity within 12 months.</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p><b>About This Checker.</b> PEM Checker is an independent student project, not affiliated with the South African Reserve Bank. It reads the SARB's draft framework and simplifies it, so it leaves out detail and edge cases. It is not legal or regulatory advice. Nothing you enter leaves your browser.</p>
+    <p style="margin-bottom:4px">Sources:</p>
+    <ul>
+      <li><a href="https://www.resbank.co.za/content/dam/sarb/publications/prudential-authority/pa-public-awareness/communication/2026/prudential-communication-10-of-2026/Annexure%20D-%20Draft%20Authorisation%20Framework.pdf" target="_blank" rel="noopener">SARB, Draft Authorisation Framework (third draft, May 2026)</a></li>
+      <li><a href="https://www.resbank.co.za/en/home/what-we-do/payments-and-settlements/pem" target="_blank" rel="noopener">SARB, Payments Ecosystem Modernisation Programme</a></li>
+      <li><a href="https://www.resbank.co.za/en/home/publications/publication-detail-pages/other-publications/2026/nps-vision-update" target="_blank" rel="noopener">SARB, NPS Framework and Strategy Vision Update, 26 Nov 2026</a></li>
+      <li><a href="https://www.polity.org.za/article/south-africas-payments-regulatory-framework-third-draft-of-authorisation-framework-published-for-comment-2026-05-22" target="_blank" rel="noopener">Polity, third draft published for comment, May 2026</a></li>
+      <li><a href="https://www.electronicpaymentsinternational.com/news/south-africa-to-open-payments-system-to-non-banks/" target="_blank" rel="noopener">Electronic Payments International, 19 Oct 2026</a></li>
+      <li><a href="https://blog.electrum.co.za/pem-in-2026-five-shifts-that-matter-for-2027" target="_blank" rel="noopener">Electrum, PEM in 2026, 9 Nov 2026</a></li>
+    </ul>
+    <p>Built by <a href="https://github.com/LusandaNongogo" target="_blank" rel="noopener">Lusanda Nongogo</a>. Also see <a href="https://lusandanongogo.github.io/thengisa/" target="_blank" rel="noopener">Thengisa</a>, a sales book demo for informal traders.</p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+  var fmt = new Intl.NumberFormat("en-ZA", { style: "currency", currency: "ZAR", maximumFractionDigits: 0 });
+  var fmt2 = new Intl.NumberFormat("en-ZA", { style: "currency", currency: "ZAR", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  function $(id) { return document.getElementById(id); }
+  function num(id) { var v = parseFloat($(id).value); return isFinite(v) && v > 0 ? v : 0; }
+  var TIER = 5000000;
+
+  // Readiness items, each tied to the part of the draft it comes from
+  var CHECKS = [
+    { id: "inc", label: "Registered company in South Africa", ref: "Annex A, para 2.1", gap: "The draft expects a juristic person registered or incorporated in South Africa." },
+    { id: "seg", label: "Separate account for customer money", ref: "Paras 9.4.5, 11.5.7, 16.4.6", gap: "Customer funds must sit in a segregated account, apart from your own money.", only: ["emoney", "acq", "tppp", "remit"] },
+    { id: "comp", label: "Independent compliance function", ref: "Annex A, paras 4.2 to 4.3", gap: "Compliance has to be independent, permanent and effective, with a board-approved policy." },
+    { id: "audit", label: "Independent internal audit", ref: "Annex A, para 10.2.1", gap: "Internal audit has to be independent, permanent and effective." },
+    { id: "fit", label: "Fit and proper checks on directors and key people", ref: "Annex A, para 4.1", gap: "Directors and key management need a documented suitability assessment." },
+    { id: "risk", label: "Risk management and cybersecurity controls", ref: "Annex A; para 23.5", gap: "You need documented risk controls, and payment initiation adds rules on encrypting security credentials." },
+    { id: "fic", label: "Ready to register with the Financial Intelligence Centre", ref: "Paras 9.6.5, 14.4.6, 16.4.7", gap: "Authorised issuers and acquirers must register as accountable institutions within 30 business days.", only: ["emoney", "acq", "tppp", "remit", "init"] }
+  ];
+  var box = $("checks");
+  CHECKS.forEach(function (c) {
+    var l = document.createElement("label");
+    l.className = "opt"; l.id = "row_" + c.id;
+    l.innerHTML = '<input type="checkbox" id="ck_' + c.id + '"><span><b>' + c.label + '</b><span class="small">' + c.ref + '</span></span>';
+    box.appendChild(l);
+  });
+
+  function acts() { return Array.prototype.map.call(document.querySelectorAll('input[name="act"]:checked'), function (i) { return i.value; }); }
+
+  // Map activities to draft categories and minimum capital (Annex D, para 2.2)
+  function categories(a) {
+    var out = [];
+    if (a.indexOf("emoney") > -1) {
+      var t1 = num("liab") >= TIER;
+      out.push({ name: "E-money issuer, Tier " + (t1 ? "1" : "2"), group: "Group A", route: "Authorisation", cap: t1 ? 8000000 : 5000000,
+        note: t1 ? "Limits: R15 000 a day and R50 000 a month per person" : "Limits: R5 000 a day and R20 000 a month per person" });
+    }
+    if (a.indexOf("acq") > -1) out.push({ name: "Acquirer", group: "Group B", route: "Authorisation", cap: 3000000 });
+    if (a.indexOf("init") > -1) out.push({ name: "Payment initiation provider", group: "Group C", route: "Authorisation", cap: 2000000 });
+    if (a.indexOf("tppp") > -1) {
+      var t = num("vol") >= TIER;
+      out.push({ name: "Third-party payment provider, Tier " + (t ? "1" : "2"), group: "Group D", route: "Authorisation", cap: t ? 2000000 : 500000 });
+    }
+    if (a.indexOf("remit") > -1) {
+      var r = $("remitBig").checked;
+      out.push({ name: "Money remitter, Tier " + (r ? "1" : "2"), group: "Group F", route: "Authorisation", cap: r ? 2000000 : 500000,
+        note: r ? "Limits: R5 000 a day and R50 000 a month per client" : "Limits: R2 500 a day and R25 000 a month per client" });
+    }
+    if (a.indexOf("closed") > -1) out.push({ name: "Closed-loop system", group: "Registration only", route: "Registration", cap: 0 });
+    return out;
+  }
+
+  function when(a) {
+    var w = [];
+    if (a.some(function (x) { return x === "emoney" || x === "acq" || x === "init"; })) w.push(0);
+    if (a.indexOf("tppp") > -1 || a.indexOf("remit") > -1 || a.indexOf("closed") > -1) w.push(6);
+    if (!w.length) return "";
+    var m = Math.min.apply(null, w);
+    return m === 0 ? "From the effective date" : "Six months after the effective date";
+  }
+
+  var capNeeded = 0;
+
+  function render() {
+    var a = acts();
+    // Size questions
+    $("szTppp").classList.toggle("hidden", a.indexOf("tppp") < 0);
+    $("szEm").classList.toggle("hidden", a.indexOf("emoney") < 0);
+    $("szRemit").classList.toggle("hidden", a.indexOf("remit") < 0);
+    $("szNone").classList.toggle("hidden", a.some(function (x) { return x === "tppp" || x === "emoney" || x === "remit"; }));
+
+    // Show only the checks that apply
+    var applicable = CHECKS.filter(function (c) {
+      var show = !c.only || a.some(function (x) { return c.only.indexOf(x) > -1; });
+      $("row_" + c.id).classList.toggle("hidden", !show || !a.length);
+      return show;
+    });
+
+    var cats = categories(a);
+    var stamp = $("stamp"), vt = $("verdictText");
+    if (!a.length) {
+      stamp.className = "stamp none"; stamp.textContent = "Pick An Activity";
+      vt.textContent = "Choose what your business does to see where it lands."; vt.className = "soft";
+      $("cats").innerHTML = ""; $("rows").innerHTML = ""; $("gaps").innerHTML = "";
+      $("meter").style.width = "0"; $("meterText").textContent = "";
+      capNeeded = 0; costs(); return;
+    }
+
+    capNeeded = cats.reduce(function (m, c) { return Math.max(m, c.cap); }, 0);
+    var capHave = num("cap");
+    var onlyClosed = a.length === 1 && a[0] === "closed";
+
+    $("cats").innerHTML = cats.map(function (c) {
+      return "<li><b>" + c.name + "</b><span class=\"small soft\">" + c.group + ", " + c.route.toLowerCase() + (c.cap ? ", minimum capital " + fmt.format(c.cap) : "") + (c.note ? ". " + c.note : "") + "</span></li>";
+    }).join("");
+
+    var route = document.querySelector('input[name="route"]:checked').value;
+    var conn;
+    if (onlyClosed) conn = "Not needed for a closed loop";
+    else if (route === "sponsor") conn = "Sponsor for clearing and settlement";
+    else conn = "Designated for clearing, settlement through a participant or designated system";
+
+    $("rows").innerHTML =
+      '<div class="row"><dt>Capital the draft asks for</dt><dd>' + (capNeeded ? fmt.format(capNeeded) : "None listed") + "</dd></div>" +
+      '<div class="row"><dt>Capital you entered</dt><dd>' + fmt.format(capHave) + "</dd></div>" +
+      '<div class="row"><dt>Earliest application window</dt><dd>' + when(a) + "</dd></div>" +
+      '<div class="row"><dt>Connection</dt><dd style="max-width:60%">' + conn + "</dd></div>";
+
+    // Gaps
+    var items = [];
+    if (capNeeded) {
+      var short = capNeeded - capHave;
+      items.push({ done: short <= 0, text: short > 0 ? "Capital short by " + fmt.format(short) : "Capital covered", ref: "Annex D, paras 2.2 and 2.4.1" });
+    }
+    applicable.forEach(function (c) {
+      var ok = $("ck_" + c.id).checked;
+      items.push({ done: ok, text: ok ? c.label : c.gap, ref: c.ref });
+    });
+    if (route === "direct" && !onlyClosed) {
+      items.push({ done: false, text: "You will still need a settlement participant or a designated settlement system. Direct settlement at the Reserve Bank stays limited to banks and a few others.", ref: "Para 20.4.1", info: true });
+    }
+    var scored = items.filter(function (i) { return !i.info; });
+    var doneN = scored.filter(function (i) { return i.done; }).length;
+    var pct = scored.length ? Math.round(doneN / scored.length * 100) : 0;
+    $("meter").style.width = pct + "%";
+    $("meterText").textContent = doneN + " of " + scored.length + " in place";
+    items.sort(function (x, y) { return (x.done === y.done) ? 0 : (x.done ? 1 : -1); });
+    $("gaps").innerHTML = items.map(function (i) {
+      return '<li class="' + (i.done ? "done" : (i.info ? "info" : "")) + '">' + i.text + '<span class="ref">' + i.ref + "</span></li>";
+    }).join("");
+
+    if (pct === 100) { stamp.className = "stamp ok"; stamp.textContent = "Looks Ready"; vt.textContent = "On this reading of the draft, the basics are in place. Check the final rules before applying."; }
+    else if (pct >= 60 && capHave >= capNeeded) { stamp.className = "stamp part"; stamp.textContent = "Nearly There"; vt.textContent = "Most of the basics are in place. The list below shows what's left."; }
+    else { stamp.className = "stamp no"; stamp.textContent = "Not Yet"; vt.textContent = "There's work to do before applying. The list below shows where to start."; }
+    vt.className = "";
+    costs();
+  }
+
+  // Sponsor versus mostly direct
+  function costs() {
+    var tx = num("cTx"), sp = num("cSp"), dv = num("cDv"), fx = num("cFx"), rt = num("cRt");
+    var capCost = capNeeded * rt / 100 / 12;
+    var sponsor = tx * sp;
+    var direct = tx * dv + fx + capCost;
+    var lower = sponsor <= direct ? "s" : "d";
+    $("costOut").innerHTML =
+      '<div class="cost' + (lower === "s" ? " lower" : "") + '"><div><b>Through a sponsor</b><span class="s">' + tx.toLocaleString("en-ZA") + " x " + fmt2.format(sp) + '</span></div><div class="v">' + fmt.format(sponsor) + "</div></div>" +
+      '<div class="cost' + (lower === "d" ? " lower" : "") + '"><div><b>Mostly direct</b><span class="s">' + fmt.format(tx * dv) + " per-transaction, " + fmt.format(fx) + " fixed, " + fmt.format(capCost) + ' on capital</span></div><div class="v">' + fmt.format(direct) + "</div></div>";
+    var note;
+    if (sp > dv) {
+      var be = Math.ceil((fx + capCost) / (sp - dv));
+      note = "With these numbers, going mostly direct pays off above about " + be.toLocaleString("en-ZA") + " transactions a month. " + (capNeeded ? "Capital is taken from your result above (" + fmt.format(capNeeded) + ")." : "Pick activities above to include the capital cost.");
+    } else {
+      note = "If the sponsor fee is no higher than your direct per-transaction cost, a sponsor stays cheaper at any volume.";
+    }
+    $("costNote").textContent = note;
+  }
+
+  function example() {
+    document.querySelectorAll('input[name="act"]').forEach(function (i) { i.checked = i.value === "tppp" || i.value === "emoney"; });
+    $("vol").value = 3500000; $("liab").value = 1200000; $("cap").value = 2500000;
+    ["inc", "comp", "fit", "fic"].forEach(function (id) { $("ck_" + id).checked = true; });
+    ["seg", "audit", "risk"].forEach(function (id) { $("ck_" + id).checked = false; });
+    document.querySelector('input[name="route"][value="direct"]').checked = true;
+    render();
+  }
+  function reset() { $("form").reset(); $("remitBig").checked = false; render(); }
+
+  $("form").addEventListener("input", render);
+  $("form").addEventListener("change", render);
+  ["cTx", "cSp", "cDv", "cFx", "cRt"].forEach(function (id) { $(id).addEventListener("input", costs); });
+  $("example").addEventListener("click", example);
+  $("reset").addEventListener("click", reset);
+  render();
+})();
+</script>
+</body>
+</html>
